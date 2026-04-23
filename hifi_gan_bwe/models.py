@@ -91,35 +91,7 @@ class BandwidthExtender(torch.nn.Module):
 
     def forward(self, x: torch.Tensor, sample_rate: int) -> torch.Tensor:
         # allow simple synthesis over vectors by automatically unsqueezing
-        squeeze = len(x.shape) == 1
-        if squeeze:
-            x = x.unsqueeze(0).unsqueeze(0)
-
-        # first upsample the signal to the target sample rate
-        # using bandlimited interpolation
-        x = torchaudio.functional.resample(
-            x,
-            sample_rate,
-            self.sample_rate,
-            resampling_method="kaiser_window",
-            lowpass_filter_width=16,
-            rolloff=0.945,
-            beta=14.769656459379492,
-        )
-
-        # in order to reduce edge artificacts due to residual conv padding,
-        # pad the signal with silence before applying the wavenet, then
-        # remove the padding afterward to get the desired signal length
-        pad = self._wavenet.receptive_field // 2
-        x = torch.nn.functional.pad(x, [pad, pad])
-        x = torch.tanh(self._wavenet(x))
-        x = x[..., pad:-pad]
-
-        # if a single vector was requested, squeeze back to it
-        if squeeze:
-            x = x.squeeze(0).squeeze(0)
-
-        return x
+        pass
 
     def apply_weightnorm(self) -> None:
         self.apply(lambda m: self._apply_conv(torch.nn.utils.weight_norm, m))
@@ -186,19 +158,7 @@ class WaveNet(torch.nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # apply the input projection to wavenet channels
-        x = self._conv_in(x)
-
-        # apply the wavenet layers
-        s = 0
-        for n in self._layers:
-            x, h = n(x)
-            s += h
-        x = s * torch.tensor(1.0 / len(self._layers)).sqrt()
-
-        # apply the output projection
-        x = self._conv_out(x)
-
-        return x
+        pass
 
 
 class WaveNetLayer(torch.nn.Module):
@@ -237,23 +197,7 @@ class WaveNetLayer(torch.nn.Module):
 
     def forward(self, x: torch.Tensor) -> T.Tuple[torch.Tensor, torch.Tensor]:
         # save off the residual connection
-        r = x
-
-        # apply dilated convolution
-        x = self._conv(x)
-
-        # split and gate
-        x, g = x.split(x.size(1) // 2, dim=1)
-        x = torch.tanh(x) * torch.sigmoid(g)
-
-        # apply skip and output convolutions
-        s = self._conv_skip(x)
-        x = self._conv_out(x)
-
-        # add residual and apply a normalizing gain
-        x = (x + r) * torch.tensor(0.5).sqrt()
-
-        return x, s
+        pass
 
 
 class Discriminator(torch.nn.Module):
@@ -270,16 +214,7 @@ class Discriminator(torch.nn.Module):
 
     def forward(self, x: torch.Tensor) -> T.Tuple[torch.Tensor, T.List[torch.Tensor]]:
         # collect the outputs and feature maps for each discriminator
-        f = []
-        y = []
-        for dsc_model in self._dsc:
-            yi, fi = dsc_model(x)
-            y.append(yi)
-            f.extend(fi)
-
-        # stack the adversarial outputs into a single tensor, but return
-        # the heterogeneous feature maps as a simple list
-        return torch.cat(y, dim=-1), f
+        pass
 
 
 class WaveDiscriminator(torch.nn.Module):
@@ -320,20 +255,7 @@ class WaveDiscriminator(torch.nn.Module):
 
     def forward(self, x: torch.Tensor) -> T.Tuple[torch.Tensor, T.List[torch.Tensor]]:
         # resample the signal to this discriminator's sample rate
-        if self._sample_rate != SAMPLE_RATE:
-            x = torchaudio.functional.resample(x, SAMPLE_RATE, self._sample_rate)
-
-        # compute hidden layers and feature maps
-        f = []
-        for c in self._convs:
-            x = torch.nn.functional.leaky_relu(c(x), negative_slope=0.1)
-            f.append(x)
-
-        # apply the output projection and global average pooling
-        x = self._postnet(x)
-        x = x.mean(dim=-1)
-
-        return x, f
+        pass
 
 
 class MelspecDiscriminator(torch.nn.Module):
@@ -383,19 +305,7 @@ class MelspecDiscriminator(torch.nn.Module):
 
     def forward(self, x: torch.Tensor) -> T.Tuple[torch.Tensor, T.List[torch.Tensor]]:
         # apply the log-scale mel spectrogram transform
-        x = torch.log(self._melspec(x) + 1e-5)
-
-        # compute hidden layers and feature maps
-        f = []
-        for c in self._convs:
-            x = c(x)
-            f.append(x)
-
-        # apply the output projection and global average pooling
-        x = self._postnet(x)
-        x = x.mean(dim=[-2, -1])
-
-        return x, f
+        pass
 
 
 def _download(name: str) -> str:

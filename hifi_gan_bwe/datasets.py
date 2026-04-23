@@ -68,7 +68,7 @@ class WavDataset(torch.utils.data.Dataset):
 
     @property
     def paths(self) -> T.List[Path]:
-        return self._paths.copy()
+        pass
 
     def __len__(self) -> int:
         return len(self._paths)
@@ -109,8 +109,7 @@ class VCTKDataset(WavDataset):
 
     @property
     def eval_set(self) -> T.List[np.ndarray]:
-        speaker_paths = group_by(self.paths, lambda p: p.parent.name)
-        return [self.load(self.paths.index(p[0])) for p in speaker_paths.values()]
+        pass
 
 
 class DNSDataset(WavDataset):
@@ -163,48 +162,7 @@ class Preprocessor:
 
     def _augment(self, y: torch.Tensor) -> torch.Tensor:
         # perform random amplitude augmentation
-        signal_rms = torch.sqrt((y**2).mean(-1, keepdim=True))
-        target_rms = torch.from_numpy(
-            np.random.uniform(
-                SIGNAL_RMS_MIN,
-                SIGNAL_RMS_MAX,
-                size=[BATCH_SIZE, 1, 1],
-            )
-        ).to(y.device)
-        target_rms = 10 ** (target_rms / 20)
-        gain = target_rms / (signal_rms + 1e-5)
-        y *= gain
-        signal_rms *= gain
-
-        # load a noise sample
-        noise_index = np.random.randint(len(self._noise_set))
-        noise = torch.from_numpy(self._noise_set[noise_index]).to(y.device)
-        noise = noise.reshape([BATCH_SIZE, 1, SEQ_LENGTH])
-        noise_rms = torch.sqrt((noise**2).mean(-1, keepdim=True))
-
-        # compute a random SNR, adjust the noise gain to match it,
-        # and mix the noise with the audio
-        source_snr = signal_rms / (noise_rms + 1e-5)
-        target_snr = torch.from_numpy(
-            np.random.uniform(
-                NOISE_SNR_MIN,
-                NOISE_SNR_MAX,
-                size=[BATCH_SIZE, 1, 1],
-            )
-        ).to(y.device)
-        target_snr = 10 ** (target_snr / 20)
-        noise *= source_snr / target_snr
-        y += noise
-
-        # scale the signal to avoid clipping
-        # this is critical for bandwidth extension, since we are
-        # trying to reproduce the target signal exactly and
-        # these models use a final tanh activation
-        signal_peak = y.abs().max(-1, keepdim=True).values
-        gain = 1.0 / torch.maximum(signal_peak, torch.tensor(1.0))
-        y *= gain
-
-        return y
+        pass
 
 
 def group_by(seq: T.Iterable[A], key: T.Callable[[A], B]) -> T.Dict[B, T.List[A]]:
@@ -218,8 +176,4 @@ def group_by(seq: T.Iterable[A], key: T.Callable[[A], B]) -> T.Dict[B, T.List[A]
         groups: a dictionary of elements grouped by key(element)
 
     """
-
-    groups = defaultdict(list)
-    for value in seq:
-        groups[key(value)].append(value)
-    return groups
+    pass

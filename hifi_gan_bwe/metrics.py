@@ -51,8 +51,7 @@ class Summary:
     @property
     def scalars(self) -> T.Dict[str, T.Any]:
         """retrieve the current state of all scalar metrics"""
-
-        return {v.name: v.value for v in self._scalars}
+        pass
 
     def update(self, *args: T.Any, **kwargs: T.Any) -> T.Dict[str, T.Any]:
         """update the state of a subset of scalar metrics"""
@@ -131,7 +130,7 @@ class Scalar:
 
     @property
     def name(self) -> str:
-        return self._name
+        pass
 
     @property
     @abstractmethod
@@ -158,11 +157,11 @@ class Mean(Scalar):
 
     @property
     def value(self) -> float:
-        return self._value
+        pass
 
     @property
     def count(self) -> int:
-        return self._count
+        pass
 
     def reset(self) -> None:
         self._value = np.nan
@@ -186,7 +185,7 @@ class Ema(Scalar):
 
     @property
     def value(self) -> float:
-        return self._value
+        pass
 
     def reset(self) -> None:
         self._value = np.nan
@@ -200,17 +199,9 @@ class Ema(Scalar):
 
 def grad_norm(model: torch.nn.Module) -> torch.Tensor:
     """compute the L2 norm of the gradients for a model"""
-
-    norms = [v.grad.detach().norm(2) for v in model.parameters() if v.grad is not None]
-    return torch.stack(norms).square().sum().sqrt()
+    pass
 
 
 def weight_norm(model: torch.nn.Module) -> torch.Tensor:
     """compute the L2 norm of the weights in a model"""
-
-    norms = [
-        v.norm(2)
-        for n, v in model.named_parameters()
-        if "bias" not in n and "weight_g" not in n
-    ]
-    return torch.stack(norms).square().sum().sqrt()
+    pass
